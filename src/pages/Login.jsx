@@ -10,7 +10,13 @@ import {
   ShieldCheck
 } from '../components/Icons.jsx'
 
+import { useAuth } from '../context/AuthContext'
+
 import './Login.css'
+
+// =====================================================
+// MICROSOFT LOGO
+// =====================================================
 
 function MicrosoftLogo() {
   return (
@@ -22,6 +28,10 @@ function MicrosoftLogo() {
     </span>
   )
 }
+
+// =====================================================
+// BRAND LOGO
+// =====================================================
 
 function BrandMark() {
   return (
@@ -35,39 +45,55 @@ function BrandMark() {
   )
 }
 
-export default function Login({ onLogin }) {
+// =====================================================
+// LOGIN PAGE
+// =====================================================
+
+export default function Login() {
+  const { login, authError } = useAuth()
+
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
+  const [isLoggingIn, setIsLoggingIn] = useState(false)
+
+  // ---------------------------------------------------
+  // EMAIL LOGIN
+  // ---------------------------------------------------
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    setError('')
 
-    if (!email.trim() || !password) {
-      setError('Please enter your email address and password.')
-      return
+    setError(
+      'Email and password sign-in is not enabled. Please use Microsoft sign-in.'
+    )
+  }
+
+  // ---------------------------------------------------
+  // MICROSOFT LOGIN - AWS COGNITO
+  // ---------------------------------------------------
+
+  const handleMicrosoftLogin = async () => {
+    if (isLoggingIn) return
+
+    setError('')
+    setIsLoggingIn(true)
+
+    try {
+      await login()
+    } catch (err) {
+      setError(
+        err.message || 'Unable to start Microsoft sign-in.'
+      )
+
+      setIsLoggingIn(false)
     }
-
-    // Dummy login: accept any email and password.
-    onLogin?.({
-      email: email.trim(),
-      name: email.trim().split('@')[0],
-      provider: 'email'
-    })
   }
 
-  const handleMicrosoftLogin = () => {
-    setError('')
-
-    // Dummy Microsoft login.
-    onLogin?.({
-      email: 'demo@deheus.com',
-      name: 'Demo User',
-      provider: 'microsoft'
-    })
-  }
+  // ---------------------------------------------------
+  // RENDER
+  // ---------------------------------------------------
 
   return (
     <main className="login-page">
@@ -165,9 +191,16 @@ export default function Login({ onLogin }) {
             type="button"
             className="microsoft-button"
             onClick={handleMicrosoftLogin}
+            disabled={isLoggingIn}
           >
             <MicrosoftLogo />
-            <span>Continue with Microsoft</span>
+
+            <span>
+              {isLoggingIn
+                ? 'Redirecting to Microsoft...'
+                : 'Continue with Microsoft'
+              }
+            </span>
           </button>
 
           <div className="login-divider">
@@ -176,7 +209,7 @@ export default function Login({ onLogin }) {
             <span />
           </div>
 
-          {/* EMAIL LOGIN */}
+          {/* EMAIL LOGIN - NOT ENABLED */}
           <form
             className="login-form"
             onSubmit={handleSubmit}
@@ -235,9 +268,9 @@ export default function Login({ onLogin }) {
               </button>
             </div>
 
-            {error && (
+            {(error || authError) && (
               <div className="login-error" role="alert">
-                {error}
+                {error || authError}
               </div>
             )}
 

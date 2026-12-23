@@ -6,7 +6,14 @@ import {
   Avatar
 } from '../components/ui'
 
+import { useAuth } from '../context/AuthContext'
+import { sendChatMessage } from '../services/chatService'
+
 import './Chat.css'
+
+// =====================================================
+// CHAT SUGGESTIONS
+// =====================================================
 
 const SUGGESTIONS = [
   {
@@ -35,46 +42,47 @@ const SUGGESTIONS = [
   }
 ]
 
-const DEMO_RESPONSE = {
-  intro: 'Here is a sample overview based on the demo customer aging dataset. The figures below are illustrative and are not connected to the live business database.',
-  metrics: [
-    {
-      label: 'Total Outstanding',
-      value: 'IDR 12.85B'
-    },
-    {
-      label: 'Overdue Amount',
-      value: 'IDR 4.25B'
-    },
-    {
-      label: 'Overdue Customers',
-      value: '28'
+// =====================================================
+// FORMAT API RESPONSE
+// =====================================================
+
+function formatAssistantResponse(result) {
+  if (typeof result === 'string') {
+    return result
+  }
+
+  if (result === null || result === undefined) {
+    return 'The API returned an empty response.'
+  }
+
+  // Support common response fields without assuming
+  // a single vendor response structure.
+  if (typeof result === 'object') {
+    const possibleFields = [
+      'answer',
+      'response',
+      'message',
+      'output',
+      'content'
+    ]
+
+    for (const field of possibleFields) {
+      if (typeof result[field] === 'string') {
+        return result[field]
+      }
     }
-  ],
-  rows: [
-    {
-      customer: 'PT Sumber Rejeki',
-      business: 'Poultry',
-      amount: 'IDR 850M',
-      aging: '61–90 days',
-      status: 'High'
-    },
-    {
-      customer: 'CV Berkah Ternak',
-      business: 'Poultry',
-      amount: 'IDR 425M',
-      aging: '31–60 days',
-      status: 'Medium'
-    },
-    {
-      customer: 'PT Mina Sejahtera',
-      business: 'Aqua',
-      amount: 'IDR 280M',
-      aging: '1–30 days',
-      status: 'Low'
-    }
-  ]
+
+    // Preserve the complete response if its schema
+    // differs from the expected fields.
+    return JSON.stringify(result, null, 2)
+  }
+
+  return String(result)
 }
+
+// =====================================================
+// WELCOME
+// =====================================================
 
 function Welcome({ onPrompt }) {
   const hour = new Date().getHours()
@@ -144,9 +152,14 @@ function Welcome({ onPrompt }) {
   )
 }
 
+// =====================================================
+// USER MESSAGE
+// =====================================================
+
 function UserMessage({ message }) {
   return (
     <div className="chat-user-message">
+
       <div className="chat-user-bubble">
         {message}
       </div>
@@ -155,11 +168,26 @@ function UserMessage({ message }) {
         initials="DU"
         className="chat-user-avatar"
       />
+
     </div>
   )
 }
 
-function AssistantMessage() {
+// =====================================================
+// ASSISTANT MESSAGE
+// =====================================================
+
+function AssistantMessage({ message }) {
+  const content = message.content || ''
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(content)
+    } catch (error) {
+      console.error('Unable to copy response:', error)
+    }
+  }
+
   return (
     <div className="chat-assistant-message">
 
@@ -174,81 +202,35 @@ function AssistantMessage() {
           <span>Just now</span>
         </div>
 
-        <p className="chat-response-intro">
-          {DEMO_RESPONSE.intro}
-        </p>
-
-        <div className="chat-metric-grid">
-
-          {DEMO_RESPONSE.metrics.map((metric) => (
-            <div
-              className="chat-metric-card"
-              key={metric.label}
-            >
-              <span>{metric.label}</span>
-              <strong>{metric.value}</strong>
-            </div>
-          ))}
-
-        </div>
-
-        <div className="chat-table-container">
-
-          <table className="chat-data-table">
-            <thead>
-              <tr>
-                <th>Customer</th>
-                <th>Business Unit</th>
-                <th>Outstanding</th>
-                <th>Aging</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {DEMO_RESPONSE.rows.map((row) => (
-                <tr key={row.customer}>
-                  <td className="chat-customer-name">
-                    {row.customer}
-                  </td>
-
-                  <td>{row.business}</td>
-                  <td>{row.amount}</td>
-                  <td>{row.aging}</td>
-
-                  <td>
-                    <span
-                      className={`chat-risk-badge ${row.status.toLowerCase()}`}
-                    >
-                      {row.status}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-        </div>
-
-        <div className="chat-source-note">
-          <Icon name="description" size={16} />
-          <span>
-            Source: Demo customer aging dataset · Illustrative data
-          </span>
+        <div
+          className="chat-response-intro"
+          style={{ whiteSpace: 'pre-wrap' }}
+        >
+          {content}
         </div>
 
         <div className="chat-response-actions">
 
-          <button type="button" title="Copy response">
+          <button
+            type="button"
+            title="Copy response"
+            onClick={handleCopy}
+          >
             <Icon name="content_copy" size={16} />
             Copy
           </button>
 
-          <button type="button" title="Helpful">
+          <button
+            type="button"
+            title="Helpful"
+          >
             <Icon name="thumb_up" size={16} />
           </button>
 
-          <button type="button" title="Not helpful">
+          <button
+            type="button"
+            title="Not helpful"
+          >
             <Icon name="thumb_down" size={16} />
           </button>
 
@@ -260,9 +242,14 @@ function AssistantMessage() {
   )
 }
 
+// =====================================================
+// TYPING INDICATOR
+// =====================================================
+
 function TypingIndicator() {
   return (
     <div className="chat-typing">
+
       <div className="chat-assistant-avatar">
         <Icon name="auto_awesome" size={18} />
       </div>
@@ -273,9 +260,14 @@ function TypingIndicator() {
         <span />
         <small>Sales Agent is thinking...</small>
       </div>
+
     </div>
   )
 }
+
+// =====================================================
+// CHAT COMPOSER
+// =====================================================
 
 function ChatComposer({
   value,
@@ -341,6 +333,10 @@ function ChatComposer({
   )
 }
 
+// =====================================================
+// MAIN CHAT PAGE
+// =====================================================
+
 export default function Chat({
   recentChats = [],
   setRecentChats,
@@ -348,30 +344,52 @@ export default function Chat({
   selectedChatId = null,
   currentUser
 }) {
+  const { getToken } = useAuth()
+
   const [input, setInput] = useState('')
   const [activeChatId, setActiveChatId] = useState(null)
   const [loading, setLoading] = useState(false)
 
+  // ---------------------------------------------------
+  // ACTIVE CONVERSATION
+  // ---------------------------------------------------
+
   const activeChat = useMemo(
-    () => recentChats.find((chat) => chat.id === activeChatId),
+    () => recentChats.find(
+      (chat) => chat.id === activeChatId
+    ),
     [recentChats, activeChatId]
   )
 
   const messages = activeChat?.messages || []
 
+  // ---------------------------------------------------
+  // FILTER RECENT CHATS
+  // ---------------------------------------------------
+
   const filteredChats = useMemo(() => {
     if (!searchValue.trim()) return recentChats
 
     return recentChats.filter((chat) =>
-      chat.title.toLowerCase().includes(searchValue.toLowerCase())
+      chat.title.toLowerCase().includes(
+        searchValue.toLowerCase()
+      )
     )
   }, [recentChats, searchValue])
+
+  // ---------------------------------------------------
+  // SELECT CHAT
+  // ---------------------------------------------------
 
   useEffect(() => {
     if (selectedChatId) {
       setActiveChatId(selectedChatId)
     }
   }, [selectedChatId])
+
+  // ---------------------------------------------------
+  // NEW CHAT EVENT
+  // ---------------------------------------------------
 
   useEffect(() => {
     const handleNewChat = () => {
@@ -393,6 +411,10 @@ export default function Chat({
     }
   }, [])
 
+  // ---------------------------------------------------
+  // UPDATE CONVERSATION
+  // ---------------------------------------------------
+
   const updateConversation = (chatId, updater) => {
     setRecentChats?.((previous) =>
       previous.map((chat) =>
@@ -403,24 +425,40 @@ export default function Chat({
     )
   }
 
-  const sendMessage = (text = input) => {
+  // ---------------------------------------------------
+  // SEND MESSAGE TO VENDOR API
+  // ---------------------------------------------------
+
+  const sendMessage = async (text = input) => {
     const question = text.trim()
 
-    if (!question || loading || !setRecentChats) return
+    if (!question || loading || !setRecentChats) {
+      return
+    }
+
+    setLoading(true)
+    setInput('')
 
     const now = Date.now()
 
-    let conversationId = activeChatId
+    // Frontend conversation ID
+    let localChatId = activeChatId
 
-    if (!conversationId) {
-      conversationId = now
+    // Vendor conversation ID
+    let conversationId = null
+
+    if (!localChatId) {
+      localChatId = crypto.randomUUID()
+      conversationId = crypto.randomUUID()
 
       const newConversation = {
-        id: conversationId,
+        id: localChatId,
+        conversationId,
         title: question.length > 42
           ? `${question.slice(0, 42)}...`
           : question,
         createdAt: now,
+        updatedAt: now,
         messages: []
       }
 
@@ -429,53 +467,98 @@ export default function Chat({
         ...previous
       ])
 
-      setActiveChatId(conversationId)
+      setActiveChatId(localChatId)
+    } else {
+      conversationId = activeChat?.conversationId
+
+      // Support conversations created before UUID integration
+      if (!conversationId) {
+        conversationId = crypto.randomUUID()
+      }
     }
 
     const userMessage = {
-      id: now,
+      id: crypto.randomUUID(),
       role: 'user',
       content: question
     }
 
-    updateConversation(
-      conversationId,
-      (chat) => ({
-        ...chat,
-        messages: [
-          ...(chat.messages || []),
-          userMessage
-        ],
-        updatedAt: now
-      })
+    // Add user message immediately
+    setRecentChats((previous) =>
+      previous.map((chat) =>
+        chat.id === localChatId
+          ? {
+              ...chat,
+              conversationId,
+              messages: [
+                ...(chat.messages || []),
+                userMessage
+              ],
+              updatedAt: now
+            }
+          : chat
+      )
     )
 
-    setInput('')
-    setLoading(true)
+    try {
+      // Get current Cognito access token
+      const accessToken = await getToken()
 
-    // Dummy response simulation.
-    window.setTimeout(() => {
-      updateConversation(
+      // Call vendor Chat API
+      const result = await sendChatMessage({
+        prompt: question,
         conversationId,
+        accessToken
+      })
+
+      const assistantResponse = formatAssistantResponse(result)
+
+      // Add assistant response
+      updateConversation(
+        localChatId,
         (chat) => ({
           ...chat,
           messages: [
             ...(chat.messages || []),
             {
-              id: Date.now(),
+              id: crypto.randomUUID(),
               role: 'assistant',
-              content: 'demo-response'
+              content: assistantResponse
             }
           ],
           updatedAt: Date.now()
         })
       )
 
+    } catch (error) {
+      console.error('Chat API error:', error)
+
+      // Show API error in conversation
+      updateConversation(
+        localChatId,
+        (chat) => ({
+          ...chat,
+          messages: [
+            ...(chat.messages || []),
+            {
+              id: crypto.randomUUID(),
+              role: 'assistant',
+              content: `Sorry, I couldn't process your request.\n\n${error.message}`,
+              isError: true
+            }
+          ],
+          updatedAt: Date.now()
+        })
+      )
+
+    } finally {
       setLoading(false)
-    }, 1000)
+    }
   }
 
-  const visibleChats = filteredChats
+  // ---------------------------------------------------
+  // RENDER
+  // ---------------------------------------------------
 
   return (
     <div className="chat-page">
@@ -498,7 +581,9 @@ export default function Chat({
                     message={message.content}
                   />
                 ) : (
-                  <AssistantMessage />
+                  <AssistantMessage
+                    message={message}
+                  />
                 )}
               </div>
             ))}

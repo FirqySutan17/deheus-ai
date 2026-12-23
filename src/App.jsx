@@ -5,11 +5,22 @@ import Login from './pages/Login'
 import Chat from './pages/Chat'
 import Insights from './pages/Insights'
 import Layout from './components/Layout'
+import AuthCallback from './pages/AuthCallback'
+
+import { useAuth } from './context/AuthContext'
 
 export default function App() {
-  // AUTHENTICATION
-  const [authenticated, setAuthenticated] = useState(false)
-  const [currentUser, setCurrentUser] = useState(null)
+  // Handle Cognito callback
+  if (window.location.pathname === '/auth/callback') {
+    return <AuthCallback />
+  }
+
+  const {
+    user,
+    isAuthenticated,
+    isLoading,
+    logout
+  } = useAuth()
 
   // NAVIGATION
   const [activePage, setActivePage] = useState('chat')
@@ -21,23 +32,38 @@ export default function App() {
   // SEARCH
   const [searchValue, setSearchValue] = useState('')
 
-  const handleLogin = (user) => {
-    setCurrentUser({
-      ...user,
-      role: 'Sales Agent User'
-    })
+  // CURRENT USER
+  const currentUser = isAuthenticated
+    ? {
+        ...user,
+        name: user?.name || 'De Heus User',
+        role: 'Sales Agent User'
+      }
+    : null
 
-    setAuthenticated(true)
+  // WAIT FOR AUTH INITIALIZATION
+  if (isLoading) {
+    return (
+      <main
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontFamily: 'Arial, sans-serif'
+        }}
+      >
+        Checking authentication...
+      </main>
+    )
   }
 
-  const handleLogout = () => {
-    setAuthenticated(false)
-    setCurrentUser(null)
-    setActivePage('chat')
-    setSelectedChatId(null)
-    setRecentChats([])
+  // SHOW LOGIN PAGE
+  if (!isAuthenticated) {
+    return <Login />
   }
 
+  // NAVIGATION
   const handleNavigate = (
     page,
     newChat = false,
@@ -48,9 +74,11 @@ export default function App() {
     if (newChat) {
       setSelectedChatId(null)
       setSearchValue('')
+
       window.dispatchEvent(
         new Event('sales-agent:new-chat')
       )
+
       return
     }
 
@@ -59,8 +87,9 @@ export default function App() {
     }
   }
 
-  if (!authenticated) {
-    return <Login onLogin={handleLogin} />
+  // LOGOUT
+  const handleLogout = () => {
+    logout()
   }
 
   return (
