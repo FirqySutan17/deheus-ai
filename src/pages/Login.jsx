@@ -203,11 +203,11 @@ export default function Login() {
             </span>
           </button>
 
-          <div className="login-divider">
+          {/* <div className="login-divider">
             <span />
             <small>OR SIGN IN WITH EMAIL</small>
             <span />
-          </div>
+          </div> */}
 
           {/* EMAIL LOGIN - NOT ENABLED */}
           {/* <form
