@@ -10,11 +10,14 @@ import AuthCallback from './pages/AuthCallback'
 import { useAuth } from './context/AuthContext'
 
 export default function App() {
-  // Handle Cognito callback
   if (window.location.pathname === '/auth/callback') {
     return <AuthCallback />
   }
 
+  return <MainApp />
+}
+
+function MainApp() {
   const {
     user,
     isAuthenticated,
@@ -22,17 +25,11 @@ export default function App() {
     logout
   } = useAuth()
 
-  // NAVIGATION
   const [activePage, setActivePage] = useState('chat')
   const [selectedChatId, setSelectedChatId] = useState(null)
-
-  // CHAT DATA
   const [recentChats, setRecentChats] = useState([])
-
-  // SEARCH
   const [searchValue, setSearchValue] = useState('')
 
-  // CURRENT USER
   const currentUser = isAuthenticated
     ? {
         ...user,
@@ -41,34 +38,25 @@ export default function App() {
       }
     : null
 
-  // WAIT FOR AUTH INITIALIZATION
   if (isLoading) {
     return (
-      <main
-        style={{
-          minHeight: '100vh',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          fontFamily: 'Arial, sans-serif'
-        }}
-      >
+      <main style={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        fontFamily: 'Arial, sans-serif'
+      }}>
         Checking authentication...
       </main>
     )
   }
 
-  // SHOW LOGIN PAGE
   if (!isAuthenticated) {
     return <Login />
   }
 
-  // NAVIGATION
-  const handleNavigate = (
-    page,
-    newChat = false,
-    chatId = null
-  ) => {
+  const handleNavigate = (page, newChat = false, chatId = null) => {
     setActivePage(page)
 
     if (newChat) {
@@ -87,7 +75,6 @@ export default function App() {
     }
   }
 
-  // LOGOUT
   const handleLogout = () => {
     logout()
   }
