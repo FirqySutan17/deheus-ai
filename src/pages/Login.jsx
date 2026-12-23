@@ -210,7 +210,7 @@ export default function Login() {
           </div>
 
           {/* EMAIL LOGIN - NOT ENABLED */}
-          <form
+          {/* <form
             className="login-form"
             onSubmit={handleSubmit}
           >
@@ -282,7 +282,7 @@ export default function Login() {
               <ArrowRight size={17} />
             </button>
 
-          </form>
+          </form> */}
 
           <div className="login-security">
             <ShieldCheck size={15} />
